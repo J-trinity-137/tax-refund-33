@@ -88,9 +88,13 @@ for (const p of pages) {
     bodyHtml: p.bodyHtml,
   });
 
-  const outDir = p.route ? path.join(distDir, p.route) : distDir;
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+  if (p.route) {
+    const outFile = path.join(distDir, `${p.route}.html`);
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, html, 'utf8');
+  } else {
+    fs.writeFileSync(path.join(distDir, 'index.html'), html, 'utf8');
+  }
 }
 
 fs.writeFileSync(
