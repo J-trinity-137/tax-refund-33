@@ -10,7 +10,6 @@ import {
 import {
   AppKitThemeProvider,
   BusinessLegalFooter,
-  DailyFortuneHook,
   DualAdSlot,
   EndorsedBrandTitle,
   MoneyInput,
@@ -18,6 +17,7 @@ import {
   ResponsiveSplitShell,
   SeoFaqSection,
   ShareResultBar,
+  StatutoryPracticalSection,
   StepBreakdown,
   useDocumentSeo,
 } from '@trinity/app-kit-capacitor';
@@ -27,6 +27,7 @@ import {
   type ExpenseMethod,
   type OccupationSlug,
 } from './data/refundEngine.ts';
+import { buildFreelanceTaxPracticalKit } from './data/practicalKit.ts';
 
 const REFUND_BRAND: BrandSeed = {
   primary: '#047857',
@@ -385,43 +386,48 @@ export function App() {
         steps={res.steps}
         sources={[
           {
-            label: '소득세법 제55조(세율) 및 동법 시행령 제143조(추계결정 및 경비율)',
-            url: 'https://www.law.go.kr/법령/소득세법',
-            effectiveNote: '국세청 업종코드별 단순·기준경비율 고시 반영',
+            label: '소득세법 제129조(원천징수세율 3%) · 시행령 제143조(단순·기준경비율)',
+            url: 'https://www.law.go.kr/법령/소득세법시행령/제143조',
+            effectiveNote: '직전연도 3,600만 원 미만 인적용역 단순경비율 고시 반영',
           },
           {
-            label: '국세청 홈택스 — 5월 종합소득세 모두채움(직접 무료 신고)',
-            url: 'https://www.hometax.go.kr',
-            effectiveNote: '수수료 0원 직접 신고 및 전자신고세액공제 2만 원 적용',
+            label: '조세특례제한법 제104조의8 (홈택스 직접 전자신고세액공제 2만 원)',
+            url: 'https://www.law.go.kr/법령/조세특례제한법/제104조의8',
+            effectiveNote: '수수료 0원 직접 신고 시 산출세액 20,000원 공제',
           },
         ]}
         excludedNote="근로소득·타 사업소득 합산 여부, 당해 연도 수입 7,500만 원 이상 복식부기의무 전환 여부, 중소기업 취업자/창업 세액감면 등 개별 요건에 따라 실제 결정세액은 달라질 수 있어요."
       />
 
-      <article className="rf-guide-card">
-        <h2 className="rf-guide-title">
-          수수료 10~20% 아끼는 5월 홈택스 무료 직접 환급 체크포인트
-        </h2>
-        <ul className="rf-guide-list">
-          <li>
-            매년 5월 1일~5월 31일 국세청 홈택스(또는 손택스 앱)의{' '}
-            <strong>모두채움 신고</strong>를 이용하면 대행 수수료 0원으로 3분 만에
-            환급 계좌(국세: 홈택스 / 지방소득세: 위택스)를 신청할 수 있어요.
-          </li>
-          <li>
-            직전연도 인적용역 수입이 3,600만 원(보험설계사 7,500만 원) 미만이고 당해
-            연도 수입이 7,500만 원 미만이면 영수증 없이도 <strong>단순경비율</strong>이
-            적용되어 3.3% 원천징수세액의 상당 부분을 돌려받는 경우가 많아요.
-          </li>
-        </ul>
-      </article>
+      <StatutoryPracticalSection
+        sectionTitle="소득세법 조문 원문 · 홈택스 무료 직접신고 시트 · 건보료 함정 점검"
+        printTitle="3.3% 인적용역 종합소득세 예상 환급 · 정산 명세서"
+        printSummaryItems={[
+          { label: '업종 구분', value: res.occupation.label },
+          { label: '연간 3.3% 총수입', value: `${formatWithCommas(annualRevenue)}원` },
+          { label: '기납부 원천징수(3.3%)', value: `${formatWithCommas(res.withheldTotal33)}원` },
+          {
+            label: res.isRefund ? '예상 환급액' : '예상 추가납부액',
+            value: `${res.isRefund ? '+' : '-'}${formatWithCommas(Math.abs(res.netRefundAmount))}원`,
+          },
+        ]}
+        {...buildFreelanceTaxPracticalKit({
+          occupationLabel: res.occupation.label,
+          annualRevenueKrw: annualRevenue,
+          withheld33Krw: res.withheldTotal33,
+          finalTaxKrw: res.finalTotalTax,
+          diffKrw: res.netRefundAmount,
+          isRefund: res.isRefund,
+          expenseMethodLabel:
+            expenseMethod === 'simple' ? '단순경비율 추계' : '기준경비율 추계',
+        })}
+      />
     </>
   );
 
   const footerNode = (
     <>
       <SeoFaqSection items={faqItems} />
-      <DailyFortuneHook domain="money" hubUrl="https://tarot.fruitsbasket.kr" />
       <DualAdSlot
         adSenseClient={adSenseClient}
         adSenseSlot={adSenseSlot}
