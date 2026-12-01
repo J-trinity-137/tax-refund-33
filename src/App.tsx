@@ -6,12 +6,10 @@ import {
   readUrlEnumParam,
   readUrlNumberParam,
   type BrandSeed,
-  type ResolvedThemeMode,
 } from '@trinity/app-kit-core';
 import {
   AppKitThemeProvider,
   BusinessLegalFooter,
-  ChoiceCardGroup,
   DailyFortuneHook,
   DualAdSlot,
   EndorsedBrandTitle,
@@ -52,7 +50,6 @@ export function App() {
   const initSearch =
     typeof window !== 'undefined' ? window.location.search : '';
 
-  const [mode, setMode] = useState<ResolvedThemeMode>('light');
   const [occSlug, setOccSlug] = useState<OccupationSlug>(detectOccupationFromPath);
 
   const [annualRevenue, setAnnualRevenue] = useState<number>(() =>
@@ -172,16 +169,6 @@ export function App() {
         title="3.3% 프리랜서 종합소득세 환급 계산기"
         subtitle="회원가입 · 수수료(10~20%) 없이 국세청 업종별 경비율로 5월 환급액을 계산해요"
       />
-      <button
-        type="button"
-        className="rf-theme-btn"
-        aria-label="화면 밝기 전환"
-        onClick={() =>
-          setMode((prev) => (prev === 'light' ? 'dark' : 'light'))
-        }
-      >
-        {mode === 'light' ? '다크' : '라이트'}
-      </button>
     </header>
   );
 
@@ -205,9 +192,9 @@ export function App() {
   );
 
   const heroNode = (
-    <>
-      <section className="rf-hero-result" aria-live="polite">
-        <span className="rf-hero-kicker">
+    <section className="ak-hero-compact" aria-live="polite">
+      <div className="ak-hero-compact-copy">
+        <span className="ak-hero-compact-kicker">
           {res.isRefund
             ? '5월 종합소득세 직접 신고 시 예상 환급액 (지방소득세 포함)'
             : '5월 종합소득세 예상 추가납부세액 (지방소득세 포함)'}
@@ -215,21 +202,22 @@ export function App() {
         <strong
           className={
             res.isRefund
-              ? 'rf-hero-value'
-              : 'rf-hero-value rf-hero-value--due'
+              ? 'ak-hero-compact-value'
+              : 'ak-hero-compact-value rf-hero-value--due'
           }
         >
           {res.isRefund
             ? `+${formatWithCommas(res.netRefundAmount)}원 환급`
             : `${formatWithCommas(Math.abs(res.netRefundAmount))}원 추가납부`}
         </strong>
-        <span className="rf-hero-sub">
-          이미 떼인 3.3% 세금 {formatWithCommas(res.withheldTotal33)}원 − 최종 결정세액{' '}
+        <span className="ak-hero-compact-sub">
+          기납부 3.3% 세금 {formatWithCommas(res.withheldTotal33)}원 − 결정세액{' '}
           {formatWithCommas(res.finalTotalTax)}원 ({res.occupation.ntsCode})
         </span>
-      </section>
+      </div>
 
       <ShareResultBar
+        compact
         title="3.3% 프리랜서 종합소득세 환급 계산 결과"
         summaryText={`[3.3% 환급 계산기] 연수입 ${formatKoreanWonWords(annualRevenue)} (${res.occupation.label}) → ${res.isRefund ? `예상 환급액 +${formatWithCommas(res.netRefundAmount)}원` : `추가납부 ${formatWithCommas(Math.abs(res.netRefundAmount))}원`}`}
         shareUrl={buildShareableUrl(`${origin}/${occSlug}`, {
@@ -239,7 +227,7 @@ export function App() {
           pen: pensionDeduction,
         })}
       />
-    </>
+    </section>
   );
 
   const controlsNode = (
@@ -256,31 +244,46 @@ export function App() {
         ]}
       />
 
-      <ChoiceCardGroup
-        ariaLabel="경비율 적용 방식 선택"
-        value={expenseMethod}
-        onChange={setExpenseMethod}
-        options={[
-          {
-            value: 'simple',
-            label: `단순경비율 (${res.occupation.simpleRateBasePct}%)`,
-            description: `신규 프리랜서 또는 직전연도 수입 ${formatKoreanWonWords(res.occupation.priorYearSimpleLimitKrw)} 미만`,
-            badge: '다수 해당',
-          },
-          {
-            value: 'standard',
-            label: `기준경비율 (${res.occupation.standardRatePct}%) + 주요경비`,
-            description: `직전연도 수입 ${formatKoreanWonWords(res.occupation.priorYearSimpleLimitKrw)} 이상 대상자`,
-          },
-        ]}
-      />
+      <div className="ak-seg-field">
+        <span className="ak-seg-label">경비율 적용 방식</span>
+        <div
+          className="ak-seg-group"
+          role="group"
+          aria-label="경비율 적용 방식 선택"
+        >
+          <button
+            type="button"
+            aria-pressed={expenseMethod === 'simple'}
+            className={
+              expenseMethod === 'simple'
+                ? 'ak-seg-btn ak-seg-btn--active'
+                : 'ak-seg-btn'
+            }
+            onClick={() => setExpenseMethod('simple')}
+          >
+            단순경비율 ({res.occupation.simpleRateBasePct}%)
+          </button>
+          <button
+            type="button"
+            aria-pressed={expenseMethod === 'standard'}
+            className={
+              expenseMethod === 'standard'
+                ? 'ak-seg-btn ak-seg-btn--active'
+                : 'ak-seg-btn'
+            }
+            onClick={() => setExpenseMethod('standard')}
+          >
+            기준경비율 ({res.occupation.standardRatePct}%)
+          </button>
+        </div>
+      </div>
 
       {expenseMethod === 'standard' ? (
         <MoneyInput
-          label="연간 증빙 가능한 주요경비 (임차료·매입·인건비)"
+          label="연간 증빙 주요경비 (임차·매입·인건비)"
           value={actualMajorExpense}
           onChange={setActualMajorExpense}
-          helpText="세금계산서·현금영수증·사업용카드로 지출한 매입·임차료 합계를 넣어 주세요."
+          helpText="세금계산서·현금영수증·사업용카드로 지출한 매입·임차료 합계예요."
           presets={[
             { label: '+200만', delta: 2_000_000 },
             { label: '+500만', delta: 5_000_000 },
@@ -299,33 +302,85 @@ export function App() {
         ]}
       />
 
-      <ChoiceCardGroup
-        ariaLabel="본인 포함 부양가족 수 선택"
-        value={dependents}
-        onChange={setDependents}
-        options={[
-          {
-            value: '1',
-            label: '1명 (본인만)',
-            description: '기본 인적공제 150만 원 적용',
-          },
-          {
-            value: '2',
-            label: '2명 (본인 + 배우자/부양 1인)',
-            description: '기본 인적공제 300만 원 적용',
-          },
-          {
-            value: '3',
-            label: '3명 이상 (다인 부양)',
-            description: '기본 인적공제 450만 원 적용',
-          },
-        ]}
-      />
+      <div className="ak-seg-field">
+        <span className="ak-seg-label">본인 포함 부양가족 수</span>
+        <div
+          className="ak-seg-group"
+          role="group"
+          aria-label="본인 포함 부양가족 수 선택"
+        >
+          {(
+            [
+              { value: '1', label: '1명(본인)' },
+              { value: '2', label: '2명' },
+              { value: '3', label: '3명+' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={dependents === opt.value}
+              className={
+                dependents === opt.value
+                  ? 'ak-seg-btn ak-seg-btn--active'
+                  : 'ak-seg-btn'
+              }
+              onClick={() => setDependents(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 
   const detailNode = (
     <>
+      <article className="rf-guide-card">
+        <ResponsiveDataTable
+          caption={`${res.occupation.label} 연간 수입 구간별 3.3% 원천징수 vs 예상 환급액 비교표`}
+          rows={benchmarkRows}
+          getRowKey={(r) => String(r.rev)}
+          primaryTitle={(r) => `연수입 ${formatKoreanWonWords(r.rev)}`}
+          primaryValue={(r) =>
+            r.isRefund
+              ? `+${formatWithCommas(r.diff)}원`
+              : `-${formatWithCommas(Math.abs(r.diff))}원`
+          }
+          columns={[
+            {
+              key: 'rev',
+              header: '연간 3.3% 수입',
+              render: (r) => formatKoreanWonWords(r.rev),
+              subRender: (r) =>
+                r.isRefund ? '5월 환급 예상 구간' : '추가납부 예상 구간',
+            },
+            {
+              key: 'withheld',
+              header: '기납부(3.3%)',
+              align: 'end',
+              render: (r) => `${formatWithCommas(r.withheld)}원`,
+            },
+            {
+              key: 'final',
+              header: '결정세액',
+              align: 'end',
+              render: (r) => `${formatWithCommas(r.finalTax)}원`,
+            },
+            {
+              key: 'diff',
+              header: '환급 · 차액',
+              align: 'end',
+              render: (r) =>
+                r.isRefund
+                  ? `+${formatWithCommas(r.diff)}원`
+                  : `-${formatWithCommas(Math.abs(r.diff))}원`,
+            },
+          ]}
+        />
+      </article>
+
       <StepBreakdown
         steps={res.steps}
         sources={[
@@ -342,48 +397,6 @@ export function App() {
         ]}
         excludedNote="근로소득·타 사업소득 합산 여부, 당해 연도 수입 7,500만 원 이상 복식부기의무 전환 여부, 중소기업 취업자/창업 세액감면 등 개별 요건에 따라 실제 결정세액은 달라질 수 있어요."
       />
-
-      <article className="rf-guide-card">
-        <ResponsiveDataTable
-          caption={`${res.occupation.label} 연간 수입 구간별 3.3% 원천징수액 vs 예상 환급액 비교`}
-          rows={benchmarkRows}
-          getRowKey={(r) => String(r.rev)}
-          primaryTitle={(r) => `연수입 ${formatKoreanWonWords(r.rev)}`}
-          primaryValue={(r) =>
-            r.isRefund
-              ? `+${formatWithCommas(r.diff)}원 환급`
-              : `${formatWithCommas(Math.abs(r.diff))}원 납부`
-          }
-          columns={[
-            {
-              key: 'rev',
-              header: '연간 3.3% 수입',
-              render: (r) => formatKoreanWonWords(r.rev),
-            },
-            {
-              key: 'withheld',
-              header: '기납부 세액(3.3%)',
-              align: 'end',
-              render: (r) => `${formatWithCommas(r.withheld)}원`,
-            },
-            {
-              key: 'final',
-              header: '최종 결정세액',
-              align: 'end',
-              render: (r) => `${formatWithCommas(r.finalTax)}원`,
-            },
-            {
-              key: 'diff',
-              header: '예상 환급 · 납부',
-              align: 'end',
-              render: (r) =>
-                r.isRefund
-                  ? `+${formatWithCommas(r.diff)}원 환급`
-                  : `-${formatWithCommas(Math.abs(r.diff))}원 납부`,
-            },
-          ]}
-        />
-      </article>
 
       <article className="rf-guide-card">
         <h2 className="rf-guide-title">
@@ -430,7 +443,7 @@ export function App() {
   );
 
   return (
-    <AppKitThemeProvider brand={REFUND_BRAND} mode={mode} lang="ko">
+    <AppKitThemeProvider brand={REFUND_BRAND} mode="light" lang="ko">
       <ResponsiveSplitShell
         header={headerNode}
         nav={navNode}
