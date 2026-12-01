@@ -1,0 +1,124 @@
+/* Zero raw hex color literals — strictly uses @trinity/app-kit CSS variables */
+.rf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ak-space-3);
+}
+
+.rf-theme-btn {
+  min-height: 44px;
+  min-width: 56px;
+  padding: 0 var(--ak-space-3);
+  border-radius: var(--ak-radius-bar);
+  border: 1px solid var(--ak-line);
+  background-color: var(--ak-soft);
+  color: var(--ak-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rf-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ak-space-2);
+  border-bottom: 1px solid var(--ak-line);
+  padding-bottom: var(--ak-space-3);
+}
+
+.rf-nav-tab {
+  min-height: 44px;
+  padding: 0 var(--ak-space-3);
+  border-radius: var(--ak-radius-pill);
+  border: 1px solid var(--ak-line);
+  background-color: var(--ak-surface);
+  color: var(--ak-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rf-nav-tab--active {
+  border: 2px solid var(--ak-primary-line);
+  color: var(--ak-on-surface);
+  font-weight: 700;
+}
+
+.rf-hero-result {
+  padding: var(--ak-space-5);
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-radius-card);
+  background-color: var(--ak-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-2);
+}
+
+.rf-hero-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ak-muted);
+}
+
+.rf-hero-value {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ak-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-hero-value--due {
+  color: var(--ak-incorrect);
+}
+
+.rf-hero-sub {
+  font-size: 14px;
+  color: var(--ak-on-surface);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+.rf-form-stack {
+  padding: var(--ak-space-5);
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-radius-card);
+  background-color: var(--ak-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-5);
+}
+
+.rf-guide-card {
+  padding: var(--ak-space-5);
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-radius-card);
+  background-color: var(--ak-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-3);
+}
+
+.rf-guide-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ak-on-surface);
+}
+
+.rf-guide-list {
+  margin: 0;
+  padding-left: var(--ak-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-2);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ak-muted);
+}

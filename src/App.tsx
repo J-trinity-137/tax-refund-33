@@ -1,0 +1,417 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  buildShareableUrl,
+  formatKoreanWonWords,
+  formatWithCommas,
+  readUrlEnumParam,
+  readUrlNumberParam,
+  type BrandSeed,
+  type ResolvedThemeMode,
+} from '@trinity/app-kit-core';
+import {
+  AppKitThemeProvider,
+  BusinessLegalFooter,
+  ChoiceCardGroup,
+  DailyFortuneHook,
+  DualAdSlot,
+  EndorsedBrandTitle,
+  MoneyInput,
+  ResponsiveDataTable,
+  ResponsiveSplitShell,
+  ShareResultBar,
+  StepBreakdown,
+} from '@trinity/app-kit-capacitor';
+import {
+  OCCUPATIONS,
+  calculateFreelanceRefund,
+  type ExpenseMethod,
+  type OccupationSlug,
+} from './data/refundEngine.ts';
+
+const REFUND_BRAND: BrandSeed = {
+  primary: '#047857',
+  onPrimary: '#ffffff',
+  accent: '#047857',
+  radius: 12,
+};
+
+const REVENUE_BENCHMARKS = [
+  15_000_000, 24_000_000, 35_000_000, 48_000_000, 65_000_000,
+] as const;
+
+function detectOccupationFromPath(): OccupationSlug {
+  if (typeof window === 'undefined') return 'it-dev';
+  const p = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const found = OCCUPATIONS.find((o) => o.slug === p);
+  return found ? found.slug : 'it-dev';
+}
+
+export function App() {
+  const initSearch =
+    typeof window !== 'undefined' ? window.location.search : '';
+
+  const [mode, setMode] = useState<ResolvedThemeMode>('light');
+  const [occSlug, setOccSlug] = useState<OccupationSlug>(detectOccupationFromPath);
+
+  const [annualRevenue, setAnnualRevenue] = useState<number>(() =>
+    readUrlNumberParam(initSearch, 'rev', 28_000_000),
+  );
+  const [expenseMethod, setExpenseMethod] = useState<ExpenseMethod>(() =>
+    readUrlEnumParam(initSearch, 'method', ['simple', 'standard'] as const, 'simple'),
+  );
+  const [actualMajorExpense, setActualMajorExpense] = useState<number>(() =>
+    readUrlNumberParam(initSearch, 'exp', 6_000_000),
+  );
+  const [dependents, setDependents] = useState<'1' | '2' | '3'>(() =>
+    readUrlEnumParam(initSearch, 'dep', ['1', '2', '3'] as const, '1'),
+  );
+  const [pensionDeduction, setPensionDeduction] = useState<number>(() =>
+    readUrlNumberParam(initSearch, 'pen', 1_200_000),
+  );
+
+  useEffect(() => {
+    const onPop = () => setOccSlug(detectOccupationFromPath());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const handleSelectOccupation = (next: OccupationSlug) => {
+    setOccSlug(next);
+    const nextPath = `/${next}`;
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+  };
+
+  const res = useMemo(
+    () =>
+      calculateFreelanceRefund({
+        annualRevenue,
+        occupationSlug: occSlug,
+        expenseMethod,
+        actualMajorExpense,
+        dependents: Number(dependents),
+        pensionAndUmbrellaDeduction: pensionDeduction,
+      }),
+    [
+      annualRevenue,
+      occSlug,
+      expenseMethod,
+      actualMajorExpense,
+      dependents,
+      pensionDeduction,
+    ],
+  );
+
+  const benchmarkRows = useMemo(
+    () =>
+      REVENUE_BENCHMARKS.map((rev) => {
+        const r = calculateFreelanceRefund({
+          annualRevenue: rev,
+          occupationSlug: occSlug,
+          expenseMethod,
+          actualMajorExpense: expenseMethod === 'standard' ? Math.floor(rev * 0.2) : 0,
+          dependents: Number(dependents),
+          pensionAndUmbrellaDeduction: pensionDeduction,
+        });
+        return {
+          rev,
+          withheld: r.withheldTotal33,
+          finalTax: r.finalTotalTax,
+          diff: r.netRefundAmount,
+          isRefund: r.isRefund,
+        };
+      }),
+    [occSlug, expenseMethod, dependents, pensionDeduction],
+  );
+
+  const origin =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://freelance.fruitsbasket.kr';
+
+  const adSenseClient = import.meta.env.VITE_ADSENSE_CLIENT as string | undefined;
+  const adSenseSlot = import.meta.env.VITE_ADSENSE_SLOT as string | undefined;
+
+  const headerNode = (
+    <header className="rf-header">
+      <EndorsedBrandTitle
+        title="3.3% 프리랜서 종합소득세 환급 계산기"
+        subtitle="회원가입 · 수수료(10~20%) 없이 국세청 업종별 경비율로 5월 환급액을 계산해요"
+      />
+      <button
+        type="button"
+        className="rf-theme-btn"
+        aria-label="화면 밝기 전환"
+        onClick={() =>
+          setMode((prev) => (prev === 'light' ? 'dark' : 'light'))
+        }
+      >
+        {mode === 'light' ? '다크' : '라이트'}
+      </button>
+    </header>
+  );
+
+  const navNode = (
+    <nav className="rf-nav" aria-label="프리랜서 직종 선택">
+      {OCCUPATIONS.map((o) => {
+        const active = occSlug === o.slug;
+        return (
+          <button
+            key={o.slug}
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            className={active ? 'rf-nav-tab rf-nav-tab--active' : 'rf-nav-tab'}
+            onClick={() => handleSelectOccupation(o.slug)}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const heroNode = (
+    <>
+      <section className="rf-hero-result" aria-live="polite">
+        <span className="rf-hero-kicker">
+          {res.isRefund
+            ? '5월 종합소득세 직접 신고 시 예상 환급액 (지방소득세 포함)'
+            : '5월 종합소득세 예상 추가납부세액 (지방소득세 포함)'}
+        </span>
+        <strong
+          className={
+            res.isRefund
+              ? 'rf-hero-value'
+              : 'rf-hero-value rf-hero-value--due'
+          }
+        >
+          {res.isRefund
+            ? `+${formatWithCommas(res.netRefundAmount)}원 환급`
+            : `${formatWithCommas(Math.abs(res.netRefundAmount))}원 추가납부`}
+        </strong>
+        <span className="rf-hero-sub">
+          이미 떼인 3.3% 세금 {formatWithCommas(res.withheldTotal33)}원 − 최종 결정세액{' '}
+          {formatWithCommas(res.finalTotalTax)}원 ({res.occupation.ntsCode})
+        </span>
+      </section>
+
+      <ShareResultBar
+        title="3.3% 프리랜서 종합소득세 환급 계산 결과"
+        summaryText={`[3.3% 환급 계산기] 연수입 ${formatKoreanWonWords(annualRevenue)} (${res.occupation.label}) → ${res.isRefund ? `예상 환급액 +${formatWithCommas(res.netRefundAmount)}원` : `추가납부 ${formatWithCommas(Math.abs(res.netRefundAmount))}원`}`}
+        shareUrl={buildShareableUrl(`${origin}/${occSlug}`, {
+          rev: annualRevenue,
+          method: expenseMethod,
+          dep: dependents,
+          pen: pensionDeduction,
+        })}
+      />
+    </>
+  );
+
+  const controlsNode = (
+    <div className="rf-form-stack">
+      <MoneyInput
+        label="연간 3.3% 세전 총수입금액"
+        value={annualRevenue}
+        onChange={setAnnualRevenue}
+        helpText="1월~12월 동안 3.3% 원천징수되기 전 계약 총수입 합계를 입력해 주세요."
+        presets={[
+          { label: '+500만', delta: 5_000_000 },
+          { label: '+1,000만', delta: 10_000_000 },
+          { label: '+3,000만', delta: 30_000_000 },
+        ]}
+      />
+
+      <ChoiceCardGroup
+        ariaLabel="경비율 적용 방식 선택"
+        value={expenseMethod}
+        onChange={setExpenseMethod}
+        options={[
+          {
+            value: 'simple',
+            label: `단순경비율 (${res.occupation.simpleRateBasePct}%)`,
+            description: `신규 프리랜서 또는 직전연도 수입 ${formatKoreanWonWords(res.occupation.priorYearSimpleLimitKrw)} 미만`,
+            badge: '다수 해당',
+          },
+          {
+            value: 'standard',
+            label: `기준경비율 (${res.occupation.standardRatePct}%) + 주요경비`,
+            description: `직전연도 수입 ${formatKoreanWonWords(res.occupation.priorYearSimpleLimitKrw)} 이상 대상자`,
+          },
+        ]}
+      />
+
+      {expenseMethod === 'standard' ? (
+        <MoneyInput
+          label="연간 증빙 가능한 주요경비 (임차료·매입·인건비)"
+          value={actualMajorExpense}
+          onChange={setActualMajorExpense}
+          helpText="세금계산서·현금영수증·사업용카드로 지출한 매입·임차료 합계를 넣어 주세요."
+          presets={[
+            { label: '+200만', delta: 2_000_000 },
+            { label: '+500만', delta: 5_000_000 },
+          ]}
+        />
+      ) : null}
+
+      <MoneyInput
+        label="연간 국민연금 · 노란우산공제 납입액"
+        value={pensionDeduction}
+        onChange={setPensionDeduction}
+        helpText="지역가입자 국민연금 전액과 노란우산공제 납입액은 과세표준에서 공제돼요."
+        presets={[
+          { label: '+100만', delta: 1_000_000 },
+          { label: '+300만', delta: 3_000_000 },
+        ]}
+      />
+
+      <ChoiceCardGroup
+        ariaLabel="본인 포함 부양가족 수 선택"
+        value={dependents}
+        onChange={setDependents}
+        options={[
+          {
+            value: '1',
+            label: '1명 (본인만)',
+            description: '기본 인적공제 150만 원 적용',
+          },
+          {
+            value: '2',
+            label: '2명 (본인 + 배우자/부양 1인)',
+            description: '기본 인적공제 300만 원 적용',
+          },
+          {
+            value: '3',
+            label: '3명 이상 (다인 부양)',
+            description: '기본 인적공제 450만 원 적용',
+          },
+        ]}
+      />
+    </div>
+  );
+
+  const detailNode = (
+    <>
+      <StepBreakdown
+        steps={res.steps}
+        sources={[
+          {
+            label: '소득세법 제55조(세율) 및 동법 시행령 제143조(추계결정 및 경비율)',
+            url: 'https://www.law.go.kr/법령/소득세법',
+            effectiveNote: '국세청 업종코드별 단순·기준경비율 고시 반영',
+          },
+          {
+            label: '국세청 홈택스 — 5월 종합소득세 모두채움(직접 무료 신고)',
+            url: 'https://www.hometax.go.kr',
+            effectiveNote: '수수료 0원 직접 신고 및 전자신고세액공제 2만 원 적용',
+          },
+        ]}
+        excludedNote="근로소득·타 사업소득 합산 여부, 당해 연도 수입 7,500만 원 이상 복식부기의무 전환 여부, 중소기업 취업자/창업 세액감면 등 개별 요건에 따라 실제 결정세액은 달라질 수 있어요."
+      />
+
+      <article className="rf-guide-card">
+        <ResponsiveDataTable
+          caption={`${res.occupation.label} 연간 수입 구간별 3.3% 원천징수액 vs 예상 환급액 비교`}
+          rows={benchmarkRows}
+          getRowKey={(r) => String(r.rev)}
+          primaryTitle={(r) => `연수입 ${formatKoreanWonWords(r.rev)}`}
+          primaryValue={(r) =>
+            r.isRefund
+              ? `+${formatWithCommas(r.diff)}원 환급`
+              : `${formatWithCommas(Math.abs(r.diff))}원 납부`
+          }
+          columns={[
+            {
+              key: 'rev',
+              header: '연간 3.3% 수입',
+              render: (r) => formatKoreanWonWords(r.rev),
+            },
+            {
+              key: 'withheld',
+              header: '기납부 세액(3.3%)',
+              align: 'end',
+              render: (r) => `${formatWithCommas(r.withheld)}원`,
+            },
+            {
+              key: 'final',
+              header: '최종 결정세액',
+              align: 'end',
+              render: (r) => `${formatWithCommas(r.finalTax)}원`,
+            },
+            {
+              key: 'diff',
+              header: '예상 환급 · 납부',
+              align: 'end',
+              render: (r) =>
+                r.isRefund
+                  ? `+${formatWithCommas(r.diff)}원 환급`
+                  : `-${formatWithCommas(Math.abs(r.diff))}원 납부`,
+            },
+          ]}
+        />
+      </article>
+
+      <article className="rf-guide-card">
+        <h2 className="rf-guide-title">
+          수수료 10~20% 아끼는 5월 홈택스 무료 직접 환급 체크포인트
+        </h2>
+        <ul className="rf-guide-list">
+          <li>
+            매년 5월 1일~5월 31일 국세청 홈택스(또는 손택스 앱)의{' '}
+            <strong>모두채움 신고</strong>를 이용하면 대행 수수료 0원으로 3분 만에
+            환급 계좌(국세: 홈택스 / 지방소득세: 위택스)를 신청할 수 있어요.
+          </li>
+          <li>
+            직전연도 인적용역 수입이 3,600만 원(보험설계사 7,500만 원) 미만이고 당해
+            연도 수입이 7,500만 원 미만이면 영수증 없이도 <strong>단순경비율</strong>이
+            적용되어 3.3% 원천징수세액의 상당 부분을 돌려받는 경우가 많아요.
+          </li>
+        </ul>
+      </article>
+    </>
+  );
+
+  const footerNode = (
+    <>
+      <DailyFortuneHook domain="money" hubUrl="https://tarot.fruitsbasket.kr" />
+      <DualAdSlot
+        adSenseClient={adSenseClient}
+        adSenseSlot={adSenseSlot}
+        placement="footer-banner"
+      />
+      <BusinessLegalFooter
+        serviceName="3.3% 프리랜서 종합소득세 환급 계산기"
+        currentServiceId="freelance"
+        displayMode="ad-free"
+        isGovernmentRelated
+        disclaimerText="본 서비스는 국세청이나 세무대행 기관이 아닌 민간 독립 무료 세액 계산 도구이며 어떠한 개인정보나 홈택스 인증서도 요구하지 않습니다. 산출 결과는 참고용 추정치이므로 실제 신고·환급 확정은 국세청 홈택스(위택스) 및 세무 전문가 확인을 거쳐 주세요."
+        officialSources={[
+          { name: '국세청 홈택스', url: 'https://www.hometax.go.kr' },
+          { name: '위택스(지방소득세 환급)', url: 'https://www.wetax.go.kr' },
+          { name: '국가법령정보센터(소득세법)', url: 'https://www.law.go.kr' },
+        ]}
+      />
+    </>
+  );
+
+  return (
+    <AppKitThemeProvider brand={REFUND_BRAND} mode={mode} lang="ko">
+      <ResponsiveSplitShell
+        header={headerNode}
+        nav={navNode}
+        heroResult={heroNode}
+        controls={controlsNode}
+        inlineAd={
+          <DualAdSlot
+            adSenseClient={adSenseClient}
+            adSenseSlot={adSenseSlot}
+            placement="result-inline"
+          />
+        }
+        detail={detailNode}
+        footer={footerNode}
+      />
+    </AppKitThemeProvider>
+  );
+}
