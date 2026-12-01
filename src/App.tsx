@@ -18,8 +18,10 @@ import {
   MoneyInput,
   ResponsiveDataTable,
   ResponsiveSplitShell,
+  SeoFaqSection,
   ShareResultBar,
   StepBreakdown,
+  useDocumentSeo,
 } from '@trinity/app-kit-capacitor';
 import {
   OCCUPATIONS,
@@ -129,6 +131,37 @@ export function App() {
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://freelance.fruitsbasket.kr';
+
+  const isRootPath =
+    typeof window !== 'undefined' && window.location.pathname === '/';
+  const seoTitle = isRootPath
+    ? '3.3% 프리랜서 종합소득세 환급 계산기 — 수수료 없이 업종별 단순경비율 5월 환급액 계산'
+    : `${res.occupation.label} 3.3% 종소세 환급 계산기 — 단순경비율 ${res.occupation.simpleRateBasePct}% 반영`;
+  const seoDesc = isRootPath
+    ? '회원가입·대행 수수료 없이 연간 3.3% 원천징수 수입과 국세청 업종코드별 단순·기준경비율로 5월 종합소득세 예상 환급액·추가납부세액을 법령 산식 그대로 계산합니다.'
+    : `${res.occupation.label}(${res.occupation.ntsCode})의 연간 3.3% 원천징수 세액 대비 5월 종합소득세 예상 환급액을 회원가입·수수료 없이 즉시 계산하세요.`;
+
+  const faqItems = useMemo(
+    () => [
+      {
+        question: `${res.occupation.label} 프리랜서의 단순경비율 적용 기준은 어떻게 되나요?`,
+        answer: `국세청 업종코드 ${res.occupation.ntsCode} 기준 직전연도 수입이 ${(res.occupation.priorYearSimpleLimitKrw / 10000).toLocaleString('ko-KR')}만 원 미만이고 당해 연도 수입이 7,500만 원 미만이면 영수증 증빙 없이도 4,000만 원 이하분 ${res.occupation.simpleRateBasePct}%, 초과분 ${res.occupation.simpleRateExcessPct}% 단순경비율이 적용됩니다.`,
+      },
+      {
+        question: '5월 종합소득세 환급 신청 시 민간 앱 수수료 없이 직접 받을 수 있나요?',
+        answer:
+          '네. 매년 5월 국세청 홈택스(손택스) 모두채움 서비스를 통해 10~20% 대행 수수료 없이 0원으로 직접 신고할 수 있으며, 환급금은 통상 6월 말~7월 초 등록한 본인 계좌로 입금됩니다.',
+      },
+    ],
+    [res.occupation],
+  );
+
+  useDocumentSeo({
+    siteOrigin: 'https://freelance.fruitsbasket.kr',
+    route: isRootPath ? '' : occSlug,
+    title: seoTitle,
+    description: seoDesc,
+  });
 
   const adSenseClient = import.meta.env.VITE_ADSENSE_CLIENT as string | undefined;
   const adSenseSlot = import.meta.env.VITE_ADSENSE_SLOT as string | undefined;
@@ -374,6 +407,7 @@ export function App() {
 
   const footerNode = (
     <>
+      <SeoFaqSection items={faqItems} />
       <DailyFortuneHook domain="money" hubUrl="https://tarot.fruitsbasket.kr" />
       <DualAdSlot
         adSenseClient={adSenseClient}
