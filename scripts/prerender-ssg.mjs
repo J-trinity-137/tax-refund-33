@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, '..', 'dist');
 const baseHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 
-const SITE_ORIGIN = 'https://freelance.fruitsbasket.kr';
+const SITE_ORIGIN = 'https://fruitsbasket.kr/freelance';
 const SITE_NAME = '3.3% 프리랜서 종합소득세 환급 계산기';
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -46,7 +46,7 @@ const pages = [
         <ul>
           ${OCCUPATIONS.map(
             (o) =>
-              `<li><a href="/${o.slug}">${escapeHtmlAttr(o.label)} 3.3% 환급 계산기 (${escapeHtmlAttr(o.description)})</a></li>`,
+              `<li><a href="/freelance/${o.slug}">${escapeHtmlAttr(o.label)} 3.3% 환급 계산기 (${escapeHtmlAttr(o.description)})</a></li>`,
           ).join('')}
         </ul>
       </main>`,
@@ -67,7 +67,7 @@ for (const occ of OCCUPATIONS) {
     ],
     bodyHtml: `
       <main style="max-width:46rem;margin:0 auto;padding:24px 20px;line-height:1.65;">
-        <p><a href="/">← 전체 프리랜서 직종 목록</a></p>
+        <p><a href="/freelance/">← 전체 프리랜서 직종 목록</a></p>
         <h1>${escapeHtmlAttr(occ.label)} 3.3% 종합소득세 환급 계산기</h1>
         <p><strong>국세청 업종코드:</strong> ${escapeHtmlAttr(occ.ntsCode)}</p>
         <p><strong>적용 경비율:</strong> ${escapeHtmlAttr(occ.description)}</p>

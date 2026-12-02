@@ -6,6 +6,8 @@ import {
   readUrlEnumParam,
   readUrlNumberParam,
   type BrandSeed,
+  stripMountBase,
+  navigateMountPath,
 } from '@trinity/app-kit-core';
 import {
   AppKitThemeProvider,
@@ -42,7 +44,7 @@ const REVENUE_BENCHMARKS = [
 
 function detectOccupationFromPath(): OccupationSlug {
   if (typeof window === 'undefined') return 'it-dev';
-  const p = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const p = stripMountBase(window.location.pathname, import.meta.env.BASE_URL).replace(/^\/+|\/+$/g, '');
   const found = OCCUPATIONS.find((o) => o.slug === p);
   return found ? found.slug : 'it-dev';
 }
@@ -78,9 +80,7 @@ export function App() {
   const handleSelectOccupation = (next: OccupationSlug) => {
     setOccSlug(next);
     const nextPath = `/${next}`;
-    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
-      window.history.pushState({}, '', nextPath);
-    }
+    navigateMountPath(nextPath, import.meta.env.BASE_URL);
   };
 
   const res = useMemo(
@@ -127,11 +127,11 @@ export function App() {
 
   const origin =
     typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://freelance.fruitsbasket.kr';
+      ? `${window.location.origin}${(import.meta.env.BASE_URL || '/').replace(/^\./, '').replace(/\/+$/, '')}`
+      : 'https://fruitsbasket.kr/freelance';
 
   const isRootPath =
-    typeof window !== 'undefined' && window.location.pathname === '/';
+    typeof window !== 'undefined' && stripMountBase(window.location.pathname, import.meta.env.BASE_URL) === '/';
   const seoTitle = isRootPath
     ? '3.3% 프리랜서 종합소득세 환급 계산기 — 수수료 없이 업종별 단순경비율 5월 환급액 계산'
     : `${res.occupation.label} 3.3% 종소세 환급 계산기 — 단순경비율 ${res.occupation.simpleRateBasePct}% 반영`;
@@ -155,7 +155,7 @@ export function App() {
   );
 
   useDocumentSeo({
-    siteOrigin: 'https://freelance.fruitsbasket.kr',
+    siteOrigin: 'https://fruitsbasket.kr/freelance',
     route: isRootPath ? '' : occSlug,
     title: seoTitle,
     description: seoDesc,
